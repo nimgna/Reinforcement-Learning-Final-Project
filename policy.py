@@ -82,3 +82,23 @@ class TrotPolicy:
             raise FloatingPointError("Non-finite action chunk")
         self.last_action = np.clip(chunk[0, 0], -self.clip, self.clip)
         return self.q0 + self.scale * self.last_action
+
+
+def main():
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Run one offline Trot step from the default pose.")
+    parser.add_argument("mode", choices=("base", "latent"), help="Base DP or Latent PPO")
+    parser.add_argument("--vx", type=float, default=0.3, help="Forward command in m/s (default 0.3)")
+    args = parser.parse_args()
+    if not 0.2 <= args.vx <= 1.0:
+        parser.error("Use 0.2 <= --vx <= 1.0 m/s to compare both policies in the trained range.")
+
+    policy = TrotPolicy(args.mode, seed=0)
+    target = policy.step(gyro=np.zeros(3), quat=[1, 0, 0, 0], q=policy.q0,
+                         dq=np.zeros(12), cmd=[args.vx, 0, 0])
+    print(f"{args.mode}  vx={args.vx:g} m/s  q_ref (rad) = {target.round(5)}")
+
+
+if __name__ == "__main__":
+    main()
